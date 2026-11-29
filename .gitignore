@@ -4,9 +4,24 @@ coverage/
 test-results/
 .env
 .env.local
+.env*
 *.log
 *.tsbuildinfo
 work/
 outputs/
 .vercel
-.env*
+
+# Local scratch scripts, session caches and browser profiles (W2-A security protection)
+scratch/
+scratch/**
+
+# Operational spreadsheets and worklists
+*.xlsx
+
+# Temporary database investigation scripts
+drizzle/postflight_g2b*.sql
+
+# Security dumps, keys and certificates
+*.dump
+*.key
+*.pem
