@@ -5,7 +5,7 @@ const allowedTransitions: Record<ProductStatus, readonly ProductStatus[]> = {
   DRAFT: ["READY"],
   READY: ["ACTIVE"],
   ACTIVE: ["PAUSED"],
-  PAUSED: ["ARCHIVED"],
+  PAUSED: ["READY", "ARCHIVED"],
   ARCHIVED: [],
 };
 

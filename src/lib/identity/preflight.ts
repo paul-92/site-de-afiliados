@@ -33,6 +33,9 @@ export function parseShopeeUrlIdentifiers(urlStr: string): {
 } {
   try {
     const url = new URL(urlStr);
+    if (!isAllowedMarketplaceUrl(url)) {
+      return { shopId: null, itemId: null, canonicalUrl: null };
+    }
     // Patterns supported:
     // /product/:shopId/:itemId
     // /opaanlp/:shopId/:itemId
@@ -69,6 +72,8 @@ export function parseShopeeUrlIdentifiers(urlStr: string): {
 }
 
 export function isAllowedMarketplaceUrl(url: URL): boolean {
+  if (url.protocol !== "https:") return false;
+  if (url.port && url.port !== "443") return false;
   const hostname = url.hostname.toLowerCase();
   return (
     hostname === "shopee.com.br" ||
@@ -84,7 +89,7 @@ export async function executeDestinationPreflight(
   const linkOrigin: LinkOrigin = request.linkOrigin ?? "HUMAN_PROVIDED";
   const safeUrl = safeAffiliateDestination(request.affiliateUrl);
 
-  // 1. Safety check
+  // 1. Initial safety and hostname check
   if (!safeUrl || !isAllowedMarketplaceUrl(safeUrl)) {
     const syntheticDestination: MonetizableDestinationIdentity = {
       marketplaceId: request.discoveredIdentity.marketplaceId,
@@ -108,17 +113,47 @@ export async function executeDestinationPreflight(
     };
   }
 
-  // 2. HTTP Resolution
+  // 2. HTTP Resolution with Timeout and Redirect Validation
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
     const res = await fetchFn(request.affiliateUrl, {
       method: "GET",
       redirect: "follow",
+      signal: controller.signal,
       headers: {
         "User-Agent": "GarimoraPreflight/1.0 (+https://garimora.com.br)",
       },
-    });
+    }).finally(() => clearTimeout(timeoutId));
 
     const finalUrlStr = res.url || request.affiliateUrl;
+    const finalUrlObj = safeAffiliateDestination(finalUrlStr);
+
+    // 3. Post-resolution safety check on final resolved URL
+    if (!finalUrlObj || !isAllowedMarketplaceUrl(finalUrlObj)) {
+      const syntheticDestination: MonetizableDestinationIdentity = {
+        marketplaceId: request.discoveredIdentity.marketplaceId,
+        destinationShopId: "",
+        destinationItemId: "",
+        destinationHttpCode: 400,
+      };
+      return {
+        preflightPassed: false,
+        isSafeDestination: false,
+        linkOrigin,
+        resolvedUrl: finalUrlStr,
+        destinationShopId: null,
+        destinationItemId: null,
+        destinationCanonicalUrl: null,
+        httpStatus: res.status || 400,
+        reconciliation: evaluateIdentityReconciliation(
+          request.discoveredIdentity,
+          syntheticDestination
+        ),
+      };
+    }
+
     const { shopId, itemId, canonicalUrl } = parseShopeeUrlIdentifiers(finalUrlStr);
 
     const isAntiBot =

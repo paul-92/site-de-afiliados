@@ -52,6 +52,7 @@ export class AdminRepository {
         reconciliationStatus: affiliateLinks.reconciliationStatus, linkOrigin: affiliateLinks.linkOrigin,
         destinationShopId: affiliateLinks.destinationShopId, destinationItemId: affiliateLinks.destinationItemId,
         destinationCanonicalUrl: affiliateLinks.destinationCanonicalUrl,
+        reconciledAt: affiliateLinks.reconciledAt,
       })
         .from(affiliateLinks).innerJoin(marketplaces, eq(affiliateLinks.marketplaceId, marketplaces.id)).where(eq(affiliateLinks.productId, id)).orderBy(desc(affiliateLinks.createdAt)),
       this.db.select().from(priceObservations).where(eq(priceObservations.productId, id)).orderBy(desc(priceObservations.observedAt)),
@@ -66,6 +67,15 @@ export class AdminRepository {
   createTag(input: typeof tags.$inferInsert) { return this.db.insert(tags).values(input); }
   createMarketplace(input: typeof marketplaces.$inferInsert) { return this.db.insert(marketplaces).values(input); }
   addAffiliateLink(input: typeof affiliateLinks.$inferInsert) { return this.db.insert(affiliateLinks).values(input); }
+  updateAffiliateLinkReconciliation(id: string, update: {
+    reconciliationStatus: typeof affiliateLinks.$inferSelect.reconciliationStatus;
+    destinationShopId?: string | null;
+    destinationItemId?: string | null;
+    destinationCanonicalUrl?: string | null;
+    reconciledAt?: Date | null;
+  }) {
+    return this.db.update(affiliateLinks).set({ ...update, updatedAt: new Date() }).where(eq(affiliateLinks.id, id));
+  }
   setAffiliateLinkActive(id: string, active: boolean) { return this.db.update(affiliateLinks).set({ active, updatedAt: new Date() }).where(eq(affiliateLinks.id, id)); }
   addPrice(input: typeof priceObservations.$inferInsert) { return this.db.insert(priceObservations).values(input); }
   async replaceTags(productId: string, tagIds: string[]) {

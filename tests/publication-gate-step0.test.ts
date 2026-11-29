@@ -149,7 +149,7 @@ describe("SPEC-019 Publication Gate Step 0 Integration", () => {
     expect(result.reasons).toContain("reconciliation_inconclusive");
   });
 
-  it("preserves backward compatibility for legacy candidates without two-stage telemetry", () => {
+  it("preserves backward compatibility for legacy candidates without two-stage telemetry (defensive in-memory mock)", () => {
     const legacyCandidate: PublicationCandidate = {
       slug: "cortador-fatiador-ralador-multiuso",
       title: "Cortador e Ralador Multiuso",
@@ -172,5 +172,47 @@ describe("SPEC-019 Publication Gate Step 0 Integration", () => {
     const result = evaluatePublicationGate(legacyCandidate);
     expect(result.passed).toBe(true);
     expect(result.reasons).toHaveLength(0);
+  });
+
+  it("strictly blocks candidates with real persisted INCONCLUSIVE status", () => {
+    const persistedInconclusiveCandidate: PublicationCandidate = {
+      slug: "cortador-fatiador-ralador-multiuso",
+      title: "Cortador e Ralador Multiuso",
+      shortDescription: "Utensílio culinário versátil.",
+      imageUrl: "https://images.example/cortador.jpg",
+      imageAlt: "Cortador e ralador multiuso",
+      lastVerifiedAt: new Date("2026-09-13T12:00:00Z"),
+      categoryActive: true,
+      marketplaceActive: true,
+      marketplaceId: "market-shopee",
+      affiliateLinks: [
+        {
+          active: true,
+          url: "https://s.shopee.com.br/pilot",
+          marketplaceId: "market-shopee",
+          reconciliationStatus: "INCONCLUSIVE",
+        },
+      ],
+    };
+
+    const result = evaluatePublicationGate(persistedInconclusiveCandidate);
+    expect(result.passed).toBe(false);
+    expect(result.reasons).toContain("reconciliation_inconclusive");
+    expect(() => assertTransition("DRAFT", "READY", persistedInconclusiveCandidate)).toThrow(PublicationGateError);
+  });
+
+  it("governs PAUSED product reactivation: allows PAUSED -> READY but forbids direct PAUSED -> ACTIVE (WEB-D03)", () => {
+    // Valid candidate
+    expect(() => assertTransition("PAUSED", "READY", baseCandidate)).not.toThrow();
+
+    // Invalid candidate attempting PAUSED -> READY
+    const brokenCandidate: PublicationCandidate = {
+      ...baseCandidate,
+      categoryActive: false,
+    };
+    expect(() => assertTransition("PAUSED", "READY", brokenCandidate)).toThrow(PublicationGateError);
+
+    // Direct PAUSED -> ACTIVE must be rejected
+    expect(() => assertTransition("PAUSED", "ACTIVE", baseCandidate)).toThrow();
   });
 });

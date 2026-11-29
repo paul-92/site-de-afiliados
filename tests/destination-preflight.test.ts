@@ -170,4 +170,38 @@ describe("SPEC-019 Destination Preflight Contract", () => {
     expect(result.reconciliation.status).toBe("INCONCLUSIVE");
     expect(result.reconciliation.reasons).toContain("destination_anti_bot_or_blocked");
   });
+
+  it("fails preflight when redirect lands on an untrusted or non-marketplace domain", async () => {
+    const result = await executeDestinationPreflight(
+      {
+        affiliateUrl: "https://s.shopee.com.br/redirect-escape",
+        discoveredIdentity: discovered,
+      },
+      async () => {
+        const res = new Response("redirected", { status: 200 });
+        Object.defineProperty(res, "url", {
+          value: "https://attacker.com/product/382588497/21599226754",
+        });
+        return res;
+      }
+    );
+
+    expect(result.preflightPassed).toBe(false);
+    expect(result.isSafeDestination).toBe(false);
+    expect(result.destinationShopId).toBeNull();
+    expect(result.destinationItemId).toBeNull();
+    expect(result.reconciliation.status).toBe("DESTINATION_UNAVAILABLE");
+  });
+
+  it("fails preflight when URL specifies non-standard ports", async () => {
+    const customPortUrl = "https://shopee.com.br:8443/product/382588497/21599226754";
+    const result = await executeDestinationPreflight({
+      affiliateUrl: customPortUrl,
+      discoveredIdentity: discovered,
+    });
+
+    expect(result.preflightPassed).toBe(false);
+    expect(result.isSafeDestination).toBe(false);
+    expect(result.reconciliation.status).toBe("DESTINATION_UNAVAILABLE");
+  });
 });
