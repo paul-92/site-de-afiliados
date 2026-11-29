@@ -1,7 +1,8 @@
-# GARIMORA WEB — MVP SCOPE AND REQUIREMENTS
+# GARIMORA WEB — MVP SCOPE AND REQUIREMENTS (ADDENDUM-01)
 
 **PROJECT:** GARIMORA_WEB  
-**ORCHESTRATOR:** MASTER-WEB-MVP  
+**PARENT_ORCHESTRATOR:** MASTER-WEB-MVP  
+**ADDENDUM:** MASTER-WEB-MVP-ADDENDUM-01  
 **STRATEGY:** MVP_FIRST  
 **RULE:** STRICT SCOPE DISCIPLINE — SECONDARY FEATURES DEFERRED  
 
@@ -9,7 +10,7 @@
 
 ## 1. Definição do MVP Comercial
 
-O MVP da Garimora Web é a **menor versão comercial completa, segura, funcional, governada e integrada** da aplicação, capaz de operar como vitrine de achados da Shopee com links de afiliados monetizáveis, conformidade legal básica (LGPD/Termos), governança de links e integridade técnica serverless.
+O MVP da Garimora Web é a **menor versão comercial completa, segura, funcional, governada e integrada** da aplicação, capaz de operar como vitrine de achados da Shopee com links de afiliados monetizáveis, conformidade legal básica (LGPD/Termos), governança de links, integridade técnica serverless e o **Garimora Business Cockpit** integrado na administração.
 
 ---
 
@@ -29,38 +30,53 @@ O MVP da Garimora Web é a **menor versão comercial completa, segura, funcional
   - Registro determinístico do clique de afiliado (`affiliate_clicks`).
   - Redirecionamento HTTP 307 com cabeçalhos de segurança contra indexação indesejada (`X-Robots-Tag: noindex, nofollow`).
 
-### 2.2. Governança e Administração
-- **Painel Administrativo (`/admin`):**
-  - Autenticação por token seguro (`ADMIN_ACCESS_TOKEN` via cookie HTTP-only `garimora_admin_token`).
-  - Cockpit executivo com contadores de produtos ativos, categorias e métricas operacionais.
-  - Gerenciamento de produtos (`/admin/products`, `/admin/products/[id]`, `/admin/products/new`).
-  - Gerenciamento de taxonomia e marketplaces (`/admin/taxonomy`, `/admin/marketplaces`).
-- **Publication Gate & Preflight:**
-  - Validação de links contra fraude, deadlinks e páginas de anti-bot da Shopee.
-  - Reconciliação determinística de Shop ID e Item ID (`EXACT_MATCH`, `EQUIVALENT`).
-  - Reativação governada de produtos com auditoria e timestamps.
+### 2.2. Garimora Business Cockpit (10 Módulos Integrados no `/admin`)
+- **Módulo 1 — Visão Executiva (`/admin`):**
+  - Meta mensal de comissões (referência inicial: R$ 7.000/mês, configurável).
+  - Comissões estimadas, aprovadas e pagas (com distinção de pendência da Engine).
+  - Atingimento de meta e projeção mensal condicionada a dados reais.
+  - Funil comercial básico (Descoberta -> Visitas -> Cliques /go -> Conversões).
+  - Prioridades recomendadas acionáveis e saúde operacional do catálogo.
+- **Módulo 2 — Gestão de Produtos (`/admin/products`, `/admin/taxonomy`, `/admin/marketplaces`):**
+  - Catálogo administrativo, filtros de status, edição, taxonomia e marketplaces.
+  - Publication Gate Step 0 e reativação governada com preflight obrigatório.
+- **Módulo 3 — Product Intelligence (`/admin/product-intelligence`):**
+  - Oportunidades mineradas pela Engine, pontuação GPS (0-100), classificação comercial, elegibilidade, qualidade de dados e proveniência.
+  - Regra de governança estrita: `ENGINE_SCORE != PUBLICATION_APPROVAL`.
+- **Módulo 4 — Planejamento Comercial (`/admin/planning`):**
+  - Metas mensais e semanais, planos comerciais em curso e cenários de receita (Pessimista, Base R$ 7.000, Otimista).
+- **Módulo 5 — Marketing Intelligence (`/admin/marketing`):**
+  - Estratégias orgânicas (Google SEO, Comunidades), segmentação de compradores e briefings de conteúdo comercial.
+- **Módulo 6 — Growth & Funil (`/admin/growth`):**
+  - Funil de 4 etapas, hipóteses de melhoria de gargalos e desempenho por canal de aquisição.
+- **Módulo 7 — Campanhas Comerciais & Sazonalidade (`/admin/campaigns`):**
+  - Calendário promocional (9.9, Black Friday, 11.11, Natal), campanhas planejadas e ciclo `DRAFT -> PLANNED -> APPROVED -> ACTIVE -> COMPLETED`.
+- **Módulo 8 — Financeiro & Comissões (`/admin/financial`):**
+  - Conversões, comissões validadas, cancelamentos, EPC e mix por categoria (reconciliação oficial atribuída à Engine).
+- **Módulo 9 — Especialistas & Skills GBIG (`/admin/skills`):**
+  - Catálogo de módulos analíticos Python da Engine (Curador Editorial, Observador de Preços, Planejador de Conteúdo) e relatórios produzidos (sem chatbots fictícios).
+- **Módulo 10 — Configurações Operacionais (`/admin/settings`):**
+  - Parâmetros de meta, princípios de integração da Engine (API-First, independência estrita, gravação direta proibida) e canal de privacidade (`PRIVACY_CONTACT = PENDING`).
 
-### 2.3. SEO e Transparência Legal
-- **SEO Essencial:** Geração dinâmica de `sitemap.xml` e `robots.txt`, metadados Open Graph e Twitter Cards estruturados por produto e categoria.
-- **Transparência e Compliance:**
-  - `/afiliados`: Declaração pública de participação no programa de afiliados Shopee.
-  - `/termos`: Termos de uso e diretrizes da plataforma.
-  - `/privacidade`: Política de privacidade em conformidade com a LGPD (estratégia de canal dedicado preservada).
+### 2.3. Autenticação Administrativa e Segurança
+- Autenticação por sessão de servidor via Supabase Auth SSR (`@supabase/ssr`) em `/admin-access-denied`.
+- Autorização estrita baseada em allowlist de `ADMIN_USER_IDS`.
+- Preflight com proteção per-hop contra SSRF e portas customizadas.
 
-### 2.4. Telemetria e Analytics Comerciais Básicos
-- **Rastreamento de Page Views (`/api/page-view`):** Coleta desidentificada de visualizações de página sem persistência de IP completo ou dados de identificação pessoal.
-- **Rastreamento de Cliques de Afiliado:** Registro no banco relacional para cálculo de taxa de conversão (CTR) e produtos com maior tração.
-- **Painel de Analytics (`/admin/analytics`):** Visualização consolidada de audiência e cliques.
+### 2.4. SEO, Compliance e Telemetria
+- SEO essencial com geração dinâmica de `sitemap.xml`, `robots.txt` e metadados Open Graph.
+- Páginas de transparência `/afiliados`, `/termos` e `/privacidade` (canal dedicado preservado).
+- Telemetria de visualizações de página via `/api/page-view` e cliques afiliados sem persistência de PII.
 
 ---
 
 ## 3. Escopo Excluído e Postergado (Out-of-Scope / Deferred)
 
-As seguintes iniciativas estão expressamente postergadas para fases posteriores (registradas em `POST_MVP_BACKLOG.md`):
-- Monetização secundária via Google AdSense ou banners programáticos.
-- Expansão para múltiplos marketplaces (Amazon, Mercado Livre, Magalu).
-- Algoritmos de recomendação baseados em Machine Learning ou IA preditiva em tempo real.
-- Sistema de login e contas de usuário final (favoritos, histórico de compras, alertas de preço).
-- Motor de testes A/B automatizado na vitrine pública.
-- Comentários ou avaliações de usuários gerados na plataforma.
-- Painel financeiro com consolidação automática de comissões via scraping de relatórios Shopee.
+As seguintes iniciativas permanecem expressamente postergadas para o pós-MVP (`docs/mvp/POST_MVP_BACKLOG.md`):
+- Chatbot multiagente conversacional no cockpit (substituído por apresentação de relatórios Python).
+- Execução ou automação de campanhas de tráfego pago externas (Facebook/Google Ads).
+- Plataforma avançada de testes A/B na vitrine pública.
+- Monetização secundária via Google AdSense.
+- Contas de usuários compradores e histórico de favoritos.
+- Suporte a múltiplos marketplaces concorrentes (Amazon, Mercado Livre).
+- Postagem automática em redes sociais sem aprovação humana.

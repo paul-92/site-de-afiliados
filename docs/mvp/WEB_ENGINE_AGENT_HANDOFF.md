@@ -1,29 +1,35 @@
-# GARIMORA WEB -> GARIMORA SHOPEE ENGINE — AGENT HANDOFF (MASTER MVP)
+# GARIMORA WEB -> GARIMORA SHOPEE ENGINE — AGENT HANDOFF (ADDENDUM-01)
 
 **SOURCE_PROJECT:** GARIMORA_WEB (`paul-92/site-de-afiliados`)  
 **TARGET_PROJECT:** GARIMORA_SHOPEE_ENGINE (`C:\Users\Samsung\Desktop\Projetos\garimora-shopee-engine`)  
+**PARENT_ORCHESTRATOR:** MASTER-WEB-MVP  
+**ADDENDUM:** MASTER-WEB-MVP-ADDENDUM-01  
 **INTEGRATION_STRATEGY:** API_FIRST  
 **INDEPENDENCE_REQUIREMENT:** ENGINE_INDEPENDENT = REQUIRED  
-**STATUS:** CONTRACTS_FROZEN_READY_FOR_ENGINE_INTEGRATION  
+**STATUS:** GBIG_CONTRACTS_ALIGNED_READY_FOR_BILATERAL_SYNC  
 
 ---
 
-## 1. Princípios de Governança da Integração
+## 1. Princípios de Governança e Decisões HUMAN (GBIG-H01 / GBIG-H02)
 
-1. **Gravações Diretas Proibidas (`SHARED_DATABASE_WRITES = FORBIDDEN`):**  
-   A Shopee Engine **NÃO POSSUI** permissão de conexão direta de escrita no banco de dados da Garimora Web. Toda e qualquer interação deve ocorrer estritamente via API REST autenticada.
-2. **Publicação Direta Proibida (`DIRECT_ENGINE_PUBLICATION = FORBIDDEN`):**  
-   A Engine não publica produtos diretamente na vitrine. Ela submete **Candidatos a Produto** (`DISCOVERED_CANDIDATE`). Apenas o fluxo governado da Web (com avaliação de Publication Gate e aprovação administrativa) pode converter um candidato em produto ativo (`ACTIVE`).
-3. **Isolamento de Workspaces:**  
-   O workspace da Engine é gerido pelo agente dedicado à Engine. O agente da Web opera exclusivamente em `site-de-afiliados`.
+1. **GBIG-H01=B (Business Cockpit Integrado à Web):**  
+   O Garimora Business Cockpit foi implementado diretamente dentro da aplicação Web em `/admin`, preservando a identidade visual, componentes, autenticação Supabase e sem criar uma terceira aplicação.
+2. **GBIG-H02=B (Módulos Analíticos na Engine):**  
+   Todas as skills especializadas e o processamento analítico pesado (IA/ML, cálculos de GPS, scraping e monitoramento de preços Shopee) rodam em Python na Engine. A Web é exclusivamente responsável pela apresentação, governança editorial e acionamento de fluxos.
+3. **Gravações Diretas Proibidas (`SHARED_DATABASE_WRITES = FORBIDDEN`):**  
+   A Engine **NÃO POSSUI** acesso de escrita direta ao banco de dados relacional da Web. Toda comunicação deve ser realizada via endpoints REST autenticados.
+4. **Publicação Direta Proibida (`DIRECT_ENGINE_PUBLICATION = FORBIDDEN`):**  
+   A Engine submete candidatos (`DiscoveredProductCandidate`). Apenas o fluxo governado pelo operador humano e pelo Publication Gate Step 0 pode ativar produtos na vitrine (`ENGINE_SCORE != PUBLICATION_APPROVAL`).
+5. **Resiliência a Falhas da Engine:**  
+   A indisponibilidade temporária da Engine **NUNCA** pode derrubar a vitrine pública (`/`, `/achados`, `/categoria/*`, `/produto/*`), os redirecionamentos `/go/*` ou a administração editorial básica da Web.
 
 ---
 
-## 2. Contratos e DTOs Candidatos
+## 2. Contratos e DTOs Bilaterais
 
 ### 2.1. Ingestão de Candidatos (`POST /api/engine/candidates`)
 - **Autenticação:** Header `Authorization: Bearer <ENGINE_INGESTION_SECRET>`
-- **Payload do Candidato (`DiscoveredProductCandidate`):**
+- **Payload (`DiscoveredProductCandidate`):**
   ```json
   {
     "marketplaceId": "shopee-br",
@@ -33,32 +39,31 @@
     "suggestedCategorySlug": "ferramentas-manutencao",
     "affiliateShortUrl": "https://s.shopee.com.br/5AsfHUu5pl",
     "referencePriceInCents": 4990,
-    "originalPriceInCents": 8990,
-    "rating": 4.8,
-    "reviewCount": 1240,
-    "salesCount": 3500,
-    "imageUrl": "https://cf.shopee.com.br/file/br-11134207-7r98o-xxx",
-    "specs": {
-      "variant": "18m",
-      "battery": "rechargeable"
-    },
+    "gpsScore": 88,
+    "commercialClassification": "HIGH_CONVERSION",
+    "specs": { "variant": "18m", "battery": "rechargeable" },
     "discoveredAt": "2026-11-29T22:00:00Z"
   }
   ```
-- **Resposta da Web:**
+
+### 2.2. Reconciliação Financeira de Comissões (`POST /api/engine/financial/sync`)
+- **Payload (`FinancialReconciliationBatch`):**
   ```json
   {
-    "status": "ACCEPTED",
-    "candidateId": "cand_01j...",
-    "preflightStatus": "EXACT_MATCH",
-    "message": "Candidate submitted to publication queue."
+    "period": "2026-11",
+    "estimatedCommissionInCents": 350000,
+    "validatedCommissionInCents": 280000,
+    "approvedCommissionInCents": 210000,
+    "paidCommissionInCents": 150000,
+    "cancellationsCount": 12,
+    "calculatedEpcInCents": 45,
+    "generatedAt": "2026-11-29T22:00:00Z"
   }
   ```
 
----
+### 2.3. Handoff de Campanhas e Sazonalidade (`POST /api/engine/campaigns/sync`)
+- **Ciclo de Estados Candidatos:** `DRAFT -> PLANNED -> APPROVED -> ACTIVE -> COMPLETED`
+- A Engine recomenda produtos com maior GPS para as datas sazonais (9.9, Black Friday, 11.11, Natal). A aprovação comercial de veiculação é reservada ao operador humano.
 
-## 3. Telemetria e Feedback Bilateral
-
-A Garimora Web expõe métricas de tração comercial para que a Engine possa calibrar seus algoritmos de mineração:
-- **`GET /api/engine/telemetry/top-performers`**: Retorna os produtos com maior taxa de clique (CTR) e volume de tráfego, orientando a Engine a buscar produtos similares ou complementares.
-- **`POST /api/engine/feedback/dead-links`**: Web notifica a Engine sobre produtos cujo link de afiliado retornou erro no Preflight periódico para que a Engine tente localizar novo vendedor ou desativar o tracking.
+### 2.4. Telemetria Web -> Engine (`GET /api/engine/telemetry/traction`)
+- A Web expõe dados desidentificados de cliques (`affiliate_clicks`) e produtos com maior tração por categoria para retroalimentar os algoritmos de mineração da Engine.

@@ -1,6 +1,8 @@
-# GARIMORA WEB — PRODUCTION RECOVERY RUNBOOK — MASTER MVP
+# GARIMORA WEB — PRODUCTION RECOVERY RUNBOOK (ADDENDUM-01)
 
 **PROJECT:** GARIMORA_WEB  
+**PARENT_ORCHESTRATOR:** MASTER-WEB-MVP  
+**ADDENDUM:** MASTER-WEB-MVP-ADDENDUM-01  
 **PURPOSE:** STEP-BY-STEP RECOVERY PROCEDURES FOR SUPABASE & VERCEL  
 **CLASSIFICATION:** OPERATIONAL / HUMAN EXECUTION  
 **ENVIRONMENT:** PRODUCTION (`https://garimora.vercel.app`)  
@@ -45,11 +47,17 @@ A produção da Garimora Web (`https://garimora.vercel.app`) responde atualmente
    - **`DATABASE_URL`**:
      - Valor: Connection string do Transaction Pooler obtida na Fase 1 (porta 6543 com `sslmode=require`).
      - Environments: Marcar **Production**.
-   - **`NEXT_PUBLIC_SITE_URL`**:
+   - **`GARIMORA_SITE_URL`**:
      - Valor: `https://garimora.vercel.app`
      - Environments: Marcar **Production**.
-   - **`ADMIN_ACCESS_TOKEN`**:
-     - Valor: Token secreto seguro para acesso ao painel `/admin` (deve ter no mínimo 32 caracteres aleatórios).
+   - **`NEXT_PUBLIC_SUPABASE_URL`**:
+     - Valor: `https://jcdqejmvywiojrdurqiu.supabase.co`
+     - Environments: Marcar **Production**.
+   - **`NEXT_PUBLIC_SUPABASE_ANON_KEY`**:
+     - Valor: Chave `anon public` obtida em **Project Settings -> API** no Supabase.
+     - Environments: Marcar **Production**.
+   - **`ADMIN_USER_IDS`**:
+     - Valor: UUID(s) dos usuários cadastrados no Supabase Auth com permissão administrativa (obtidos em **Authentication -> Users** no Supabase Dashboard).
      - Environments: Marcar **Production**.
 4. Clique em **Save**.
 
@@ -74,5 +82,5 @@ Execute a seguinte rotina de testes na URL pública `https://garimora.vercel.app
 - [ ] **Detalhe do Produto (`/produto/[slug]`):** A página carrega a imagem, especificações e o botão de redirecionamento?
 - [ ] **Redirecionamento de Afiliado (`/go/[slug]`):** Ao clicar no link de afiliado, ocorre o redirecionamento HTTP 307 para a Shopee com parâmetros de afiliado válidos?
 - [ ] **Registro de Telemetria:** No painel administrativo `/admin/analytics`, os page views e cliques são computados?
-- [ ] **Painel Administrativo (`/admin`):** O login com o `ADMIN_ACCESS_TOKEN` funciona e exibe o cockpit com a lista de produtos?
+- [ ] **Painel Administrativo (`/admin`):** O login com conta administrativa autorizada em `ADMIN_USER_IDS` funciona e exibe o Business Cockpit com a visão executiva e os 10 módulos?
 - [ ] **Publication Gate:** O fluxo de edição/reativação em `/admin/products/[id]` executa o preflight e valida a reconciliação?
