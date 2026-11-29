@@ -1,23 +1,34 @@
-# Execution state
+# Execution State — Garimora Web
 
-- Branch: `feature/spec-008-seo-content`
-- SPEC-003 through SPEC-008: ACCEPTED/DONE
-- PLAN-007: COMPLETED
-- SPEC-007 G3: PASS
-- SPEC-007 G4: HUMAN APPROVED
-- SPEC-007 correction window: COMPLETED
-- SPEC-007 visual review: HUMAN APPROVED
-- Accepted baseline: `d9efadf08cad10cefc8cc3e5ff2983382c0ce08e`
-- ADR-001–007: FROZEN
-- Production: PROTECTED / untouched
-- SPEC-008: ACCEPTED/DONE
-- SPEC-008 G3: PASS
-- SPEC-008 G4: HUMAN APPROVED
-- PLAN-008: COMPLETED / QUALITY GATES PASS
-- SPEC-008 starting baseline: `eb85af818f7495bae6916787d975f8f9e93484df`
-- SPEC-008 accepted functional baseline: `c76cd1d984f1f0ca6897a4c11a91f457265a1378`
-- Verification: 59/59 tests PASS; production build PASS; schema/migrations unchanged; runtime audit 0 vulnerabilities
-- Accepted risk: known development-only `drizzle-kit` advisory chain
-- Next authorized activity: publish the accepted SPEC-008 branch; then SPEC-009 planning only
-
-No PR, merge, deployment, production migration, `main` change, SPEC-009 implementation, Search Console configuration, or BACKLOG work is authorized.
+- **Branch Atual:** `feature/spec-015-admin-cockpit-ux-ui`
+- **Head de Referência:** `5f92236c80add33c6b56a1242465eae7bb6cd8a6`
+- **Ciclo Vigente:** P03 — Implementação Corretiva Local, Diagnóstico Operacional e Preparação da Recuperação Comercial
+- **Histórico de Especificações:**
+  - SPEC-001 a SPEC-015: CONCLUÍDAS / ACEITAS
+  - SPEC-018: Relatório de validação de release em produção executado
+  - SPEC-019: Ciclo P01 / P02 — Diagnóstico, Especificação Corretiva (SPEC-020-CORRECTIVE) e Plano de Ação (PLAN-020)
+  - SPEC-020-CORRECTIVE: IMPLEMENTADA LOCALMENTE (P03)
+- **Decisões HUMAN Vigentes:**
+  - H-01 a H-05: PRESERVADAS E APROVADAS
+  - WEB-D01=A: Implementação corretiva local autorizada
+  - WEB-D02=B: Canal de privacidade dedicado mantido com endereço pendente de definição humana (`PRIVACY_CONTACT_ADDRESS = PENDING_HUMAN_DEFINITION`)
+  - WEB-D03=A: Reativação governada `PAUSED -> READY` autorizada com revalidação estrita do Publication Gate; `PAUSED -> ACTIVE` direto proibido
+  - WEB-D04=A: Rotação de credenciais planejada e adiada para janela controlada (`DEFERRED_UNTIL_CONTROLLED_WINDOW`)
+  - WEB-D05=A: Diagnóstico operacional priorizado via leitura legítima existente
+- **Restrições de Governança Estritas:**
+  - `PRODUCTION_MUTATIONS: FORBIDDEN` (Zero mutações DDL/DML ou alterações remotas)
+  - `PRODUCTION_DEPLOYMENT: FORBIDDEN`
+  - `COMMIT / PUSH: FORBIDDEN` (Todas as alterações mantidas em working tree local para auditoria)
+  - `ENGINE_MODIFICATION: FORBIDDEN` (Workspace da Engine estritamente somente-leitura)
+  - `SHARED_DATABASE_WRITES = FORBIDDEN` / `DIRECT_ENGINE_PUBLICATION = FORBIDDEN`
+  - `ENGINE_SCORE ≠ PUBLICATION_APPROVAL`
+- **Baseline de Qualidade Local Verificado (P03):**
+  - Testes: 24 suítes, 139 testes aprovados (Vitest)
+  - ESLint: Aprovado com zero warnings (`eslint . --max-warnings=0`)
+  - TypeScript: Aprovado com zero erros (`tsc --noEmit`)
+  - Drizzle Kit Check: Aprovado (`drizzle-kit check`)
+  - Next.js Production Build: Aprovado com sucesso (`next build`)
+- **Próximas Atividades Autorizadas:**
+  - Conclusão do diagnóstico e runbook operacional da produção (`docs/p03/`)
+  - Conciliação contratual Web-Engine
+  - Consolidação dos relatórios de teste, auditoria e relatório final do P03
