@@ -1,118 +1,101 @@
-# Runbook Operacional de Recuperação do Catálogo de Produção
+# Runbook Operacional Consolidado de Recuperação da Produção (P05-A)
 
 **Documento:** `docs/p03/PRODUCTION_RECOVERY_RUNBOOK.md`  
 **Data:** 29 de Novembro de 2026  
-**Ciclo:** P03 — Preparação da Recuperação Comercial  
+**Ciclo:** P05-A — Recuperação Operacional da Produção  
 **Classificação:** OPERATIONAL_RUNBOOK  
-**Executor Autorizado:** OPERADOR HUMANO (HUMAN)  
-**Status:** PRONTO PARA EXECUÇÃO CONTROLADA  
+**Executor Autorizado:** OPERADOR HUMANO (HUMAN) com suporte do agente  
+**Candidato a Release Homologado:** Commit `3bb2ae9` na branch `main` e `feature/spec-015-admin-cockpit-ux-ui`  
+**Status do Procedimento:** PRONTO PARA EXECUÇÃO CONTROLADA  
 
 ---
 
-## 1. Visão Geral e Pré-Requisitos
+## 1. Visão Geral e Alinhamento de Riscos
 
-Este runbook orienta a reativação controlada e segura do catálogo comercial da Garimora Web em produção.
+O diagnóstico em tempo real comprovou que a vitrine pública (`https://garimora.vercel.app`) exibe `<CatalogUnavailable />` devido à falta de injeção da variável `DATABASE_URL` no escopo **Production** da Vercel, somada à provável pausa automática da instância gratuita do Supabase por inatividade.
 
-> [!IMPORTANT]
-> **Restrição de Governança:**  
-> Agentes autônomos de IA estão terminantemente proibidos de realizar mutações remotas (`PRODUCTION_MUTATIONS: FORBIDDEN`). Este runbook deve ser executado exclusivamente por um operador humano com credenciais de acesso válidas ao painel da **Vercel** e do **Supabase**.
+Este runbook orienta a intervenção mínima, não destrutiva e com custo zero para restaurar o catálogo comercial.
 
 ### Pré-requisitos
-- Acesso administrativo ao dashboard do Supabase (`https://supabase.com/dashboard`).
-- Acesso administrativo ao projeto `garimora` no dashboard da Vercel (`https://vercel.com`).
-- Credenciais válidas da base de dados PostgreSQL (host, usuário, senha, pooler port `6543`).
+1. Acesso ao painel do **Supabase**: `https://supabase.com/dashboard/project/<PROJECT_ID>`.
+2. Acesso ao painel da **Vercel**: `https://vercel.com/team_3rEk3ce9OWCFeDLMj449aEId/garimora`.
+3. Repositório no GitHub já sincronizado: branch `main` no commit `3bb2ae9`.
 
 ---
 
-## 2. Procedimento Passo a Passo
+## 2. Procedimento Operacional Passo a Passo
 
-### Passo 1: Verificar e Reativar a Instância Supabase
+### Passo 1: Reativação da Instância Supabase (WEB-D07=A)
 
-1. Acesse o painel do Supabase: `https://supabase.com/dashboard/project/<PROJECT_ID>`.
-2. Verifique o status da instância de computação no topo da página:
-   - Se o status for **Active**: avance diretamente para o Passo 2.
-   - Se o status for **Paused** (típico de inatividade de 7 dias no plano Free): clique no botão **"Resume Project"** / **"Restore"**.
-3. Aguarde de 2 a 5 minutos até que a barra de status retorne para **Active** com luz verde.
-4. Navegue até o **SQL Editor** ou **Table Editor** e confirme que as tabelas existem:
-   - `products` (deve conter os 4 produtos ativos históricos)
-   - `categories`
-   - `affiliate_links`
-   - `marketplaces`
-   - `reconciliation_audit_logs`
+1. Acesse o dashboard do Supabase e localize o projeto `garimora` (região `sa-east-1` / São Paulo).
+2. Verifique o banner de status da computação:
+   - Se estiver **Paused** (plano Free): clique no botão **"Resume Project"** / **"Restore"**.
+   - *Nota de Custo:* Esta operação é 100% gratuita no plano Free.
+3. Aguarde de 2 a 5 minutos até que a barra de status mude para **Active** com luz verde.
+4. Navegue até o **Table Editor** e confirme visualmente que as tabelas de catálogo contêm os dados existentes (os 4 produtos históricos). Não execute nenhuma alteração, DROP ou TRUNCATE.
 
 ---
 
-### Passo 2: Obter a String de Conexão com Transaction Pooling (PgBouncer)
+### Passo 2: Obtenção da String de Conexão com Transaction Pooling (PgBouncer)
 
-1. No painel do Supabase, acesse **Project Settings** (ícone de engrenagem) -> **Database**.
-2. Na seção **Connection string**, selecione a aba **URI** e o modo **Transaction** (porta `6543`):
+1. No Supabase, vá em **Project Settings** (ícone de engrenagem) -> **Database**.
+2. Na seção **Connection string**, selecione a aba **URI** e escolha a opção **Transaction** (porta `6543`):
    ```text
-   postgres://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres?pgbouncer=true
+   postgres://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true
    ```
-   > [!WARNING]
-   > Não utilize a conexão Session direta (porta `5432`) em funções serverless da Vercel. O uso da porta `5432` causará esgotamento de conexões rapidamente (*socket exhaustion*). Utilize sempre a porta `6543` com o parâmetro `?pgbouncer=true`.
+   > [!IMPORTANT]
+   > O uso do pooler transacional (porta `6543`) com `?pgbouncer=true` é mandatório em ambiente serverless Next.js na Vercel para evitar o esgotamento de conexões (*socket exhaustion*).
 
 ---
 
-### Passo 3: Configurar Variáveis de Ambiente no Escopo de Produção da Vercel
+### Passo 3: Configuração das Variáveis no Escopo Production da Vercel (WEB-D11=A)
 
-1. Acesse o dashboard da Vercel: `https://vercel.com/<TEAM_OR_USER>/site-de-afiliados/settings/environment-variables`.
-2. Verifique a lista de variáveis cadastradas.
-3. Para cada variável listada abaixo, certifique-se de que a caixa de seleção **Production** está explicitamente marcada:
+1. Acesse o dashboard da Vercel no projeto `garimora`:  
+   `https://vercel.com/team_3rEk3ce9OWCFeDLMj449aEId/garimora/settings/environment-variables`
+2. Certifique-se de que cada uma das variáveis abaixo está configurada marcando explicitamente a caixa de seleção **Production**:
 
-| Variável | Valor Recomendado / Descrição | Escopos Obrigatórios |
+| Nome da Variável | Escopo Obrigatório | Valor / Formato |
 |---|---|---|
-| `DATABASE_URL` | String de conexão do Supabase Pooler (porta 6543 com `?pgbouncer=true`) | **Production**, Preview, Development |
-| `SUPABASE_URL` | `https://[PROJECT_REF].supabase.co` | **Production**, Preview, Development |
-| `SUPABASE_ANON_KEY` | Chave pública `anon` do Supabase | **Production**, Preview, Development |
-| `GARIMORA_SITE_URL` | `https://garimora.vercel.app` (URL de produção sem barra final) | **Production** |
-| `GARIMORA_DEMO` | `0` (desativa catálogo mock em runtime) | **Production** |
-| `CRON_SECRET` | Chave secreta de autorização das rotas CRON | **Production** |
-| `ADMIN_SECRET` | Chave secreta de autorização administrativa | **Production** |
+| `DATABASE_URL` | **Production** | URI do Transaction Pooler do Supabase (porta `6543` com `?pgbouncer=true`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | **Production** | `https://[PROJECT_REF].supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Production** | Chave pública `anon` do projeto Supabase |
+| `GARIMORA_SITE_URL` | **Production** | `https://garimora.vercel.app` (sem barra no final) |
+| `GARIMORA_DEMO` | **Production** | `0` (desativa catálogo mock de desenvolvimento) |
+| `ADMIN_USER_IDS` | **Production** | UUID(s) do(s) administrador(es) autorizados no Supabase Auth |
 
-4. Salve as alterações clicando em **Save**.
-
----
-
-### Passo 4: Promover Novo Deploy ou Redeploy na Vercel
-
-Como as variáveis de ambiente em Next.js e Vercel são injetadas em tempo de inicialização dos lambdas:
-
-1. Acesse a aba **Deployments** no projeto da Vercel.
-2. No deployment atual de produção, clique no menu de opções (`...`) e selecione **Redeploy**.
-3. Confirme o redeploy desmarcando a opção "Use existing build cache" para garantir compilação limpa com as novas variáveis.
-4. Aguarde a finalização da compilação e publicação (aproximadamente 1 a 2 minutos).
+3. Salve as variáveis no painel da Vercel.
 
 ---
 
-### Passo 5: Validação Pós-Deploy (Smoke Testing)
+### Passo 4: Atualização da Branch de Produção e Deploy Controlado
 
-Execute as seguintes verificações imediatas no navegador ou via curl:
-
-1. **Página Inicial (`https://garimora.vercel.app`):**
-   - Confirmar que o componente `<CatalogUnavailable />` desapareceu.
-   - Confirmar que a grade de produtos ativos é renderizada com cards, fotos e preços.
-2. **Navegação por Categoria (`https://garimora.vercel.app/categoria/casa-utilidades`):**
-   - Confirmar que os produtos da categoria são listados sem erros.
-3. **Página de Detalhes (`https://garimora.vercel.app/produto/[slug]`):**
-   - Acessar o produto ativo de teste.
-   - Confirmar carregamento de título, descrição, galeria e botão de redirecionamento.
-4. **Redirecionamento de Afiliado (`https://garimora.vercel.app/go/[productSlug]`):**
-   - Clicar no botão "Ir para a loja".
-   - Confirmar redirecionamento HTTP 307 seguro para o link de afiliado oficial.
-5. **Sitemap (`https://garimora.vercel.app/sitemap.xml`):**
-   - Confirmar que os slugs dos produtos ativos constam no XML retornado.
+1. No painel da Vercel, acesse **Settings** -> **Git**.
+2. Na seção **Production Branch**, altere a branch de produção de `feature/spec-003-engineering-foundation` para **`main`**.
+3. Salve a alteração.
+4. Acesse a aba **Deployments** e clique em **Redeploy** no deployment da branch `main` (commit `3bb2ae9`), desmarcando "Use existing build cache" para garantir compilação limpa com as novas variáveis.
+5. Aguarde o término do build (aproximadamente 1 minuto).
 
 ---
 
-## 3. Procedimento de Contingência e Rollback
+### Passo 5: Validação Pós-Deploy e Homologação Comercial
 
-Caso ocorra qualquer comportamento anômalo após a configuração:
+Após a conclusão do deployment, execute a validação no navegador ou via curl:
 
-1. Se houver erro 500 no Next.js:
-   - Verifique os logs em tempo real na Vercel: **Runtime Logs**.
-   - Confirme se a senha informada no `DATABASE_URL` não contém caracteres especiais não codificados em formato percent-encoding (ex.: `#`, `@`, `!`).
-2. Se as conexões falharem:
-   - Confirme no Supabase se o Pooler está configurado no modo **Transaction**.
-3. Rollback imediato:
-   - Se necessário restaurar a vitrine ao estado controlado de contingência, remova temporariamente a variável `DATABASE_URL` do escopo de produção na Vercel e execute novo Redeploy. A aplicação voltará instantaneamente a exibir `<CatalogUnavailable />` de forma segura.
+1. **Homepage (`https://garimora.vercel.app`):**
+   - Confirmar que o aviso `<CatalogUnavailable />` foi substituído pela vitrine de produtos ativos.
+2. **Navegação de Categorias:**
+   - Acessar `/categoria/casa-utilidades` e confirmar a listagem normal dos itens.
+3. **Página de Detalhes do Produto:**
+   - Acessar `/produto/[slug]` de um dos itens ativos e verificar título, preço e fotos.
+4. **Redirecionamento Comercial:**
+   - Clicar no botão "Ir para a loja" e confirmar o redirecionamento seguro para a Shopee.
+5. **Sitemap:**
+   - Acessar `/sitemap.xml` e verificar se os produtos constam no arquivo.
+
+---
+
+## 3. Procedimento de Contingência e Rollback Imediato
+
+Se a aplicação apresentar erros após a configuração:
+1. **Falha de Senha do Banco:** Verifique se a senha contém caracteres especiais (como `#`, `@`, `%`) que necessitam de codificação percent-encoding na URI.
+2. **Rollback Rápido:** Caso seja necessário retornar ao estado de contingência controlado sem expor mensagens de erro, remova a variável `DATABASE_URL` do escopo de produção na Vercel e dispare um novo redeploy. A aplicação retornará de imediato ao estado seguro *fail-closed* (`<CatalogUnavailable />`).

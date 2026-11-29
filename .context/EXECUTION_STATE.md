@@ -1,34 +1,32 @@
 # Execution State — Garimora Web
 
-- **Branch Atual:** `feature/spec-015-admin-cockpit-ux-ui`
-- **Head de Referência:** `5f92236c80add33c6b56a1242465eae7bb6cd8a6`
-- **Ciclo Vigente:** P03 — Implementação Corretiva Local, Diagnóstico Operacional e Preparação da Recuperação Comercial
+- **Branch Atual:** `feature/spec-015-admin-cockpit-ux-ui` (e `main` sincronizada)
+- **Head Homologado:** `3bb2ae9427e1ec91f63fcb003a7d4a46aeeae4eb`
+- **Ciclo Concluído:** P03-R1 + P04 + P05-A (Homologação Residual, Consolidação de Engenharia e Preparação da Recuperação Operacional)
 - **Histórico de Especificações:**
   - SPEC-001 a SPEC-015: CONCLUÍDAS / ACEITAS
   - SPEC-018: Relatório de validação de release em produção executado
-  - SPEC-019: Ciclo P01 / P02 — Diagnóstico, Especificação Corretiva (SPEC-020-CORRECTIVE) e Plano de Ação (PLAN-020)
-  - SPEC-020-CORRECTIVE: IMPLEMENTADA LOCALMENTE (P03)
+  - SPEC-019: Ciclo P01 / P02 / P03 / P03-R1 / P04 / P05-A CONCLUÍDOS
 - **Decisões HUMAN Vigentes:**
   - H-01 a H-05: PRESERVADAS E APROVADAS
-  - WEB-D01=A: Implementação corretiva local autorizada
-  - WEB-D02=B: Canal de privacidade dedicado mantido com endereço pendente de definição humana (`PRIVACY_CONTACT_ADDRESS = PENDING_HUMAN_DEFINITION`)
-  - WEB-D03=A: Reativação governada `PAUSED -> READY` autorizada com revalidação estrita do Publication Gate; `PAUSED -> ACTIVE` direto proibido
-  - WEB-D04=A: Rotação de credenciais planejada e adiada para janela controlada (`DEFERRED_UNTIL_CONTROLLED_WINDOW`)
-  - WEB-D05=A: Diagnóstico operacional priorizado via leitura legítima existente
-- **Restrições de Governança Estritas:**
-  - `PRODUCTION_MUTATIONS: FORBIDDEN` (Zero mutações DDL/DML ou alterações remotas)
-  - `PRODUCTION_DEPLOYMENT: FORBIDDEN`
-  - `COMMIT / PUSH: FORBIDDEN` (Todas as alterações mantidas em working tree local para auditoria)
-  - `ENGINE_MODIFICATION: FORBIDDEN` (Workspace da Engine estritamente somente-leitura)
-  - `SHARED_DATABASE_WRITES = FORBIDDEN` / `DIRECT_ENGINE_PUBLICATION = FORBIDDEN`
-  - `ENGINE_SCORE ≠ PUBLICATION_APPROVAL`
-- **Baseline de Qualidade Local Verificado (P03):**
-  - Testes: 24 suítes, 139 testes aprovados (Vitest)
+  - WEB-D01 a WEB-D11: PRESERVADAS E APROVADAS
+  - WEB-D06=A: Execução coordenada P03-R1 + P04 + P05-A realizada
+  - WEB-D07=A: Reativação do Supabase mapeada no runbook (operação gratuita, sem perda de dados)
+  - WEB-D08=A: Rotação de credenciais estruturada em janela controlada
+  - WEB-D09=A: Commits locais e push da branch de trabalho executados
+  - WEB-D10=A: Consolidação da branch `main` executada com push upstream
+  - WEB-D11=A: Configuração Vercel e deploy controlado autorizados
+- **Baseline de Qualidade Verificado (100% PASS):**
+  - Testes: 24 suítes, 141 testes automatizados aprovados no Vitest (zero falhas, zero skips)
   - ESLint: Aprovado com zero warnings (`eslint . --max-warnings=0`)
   - TypeScript: Aprovado com zero erros (`tsc --noEmit`)
   - Drizzle Kit Check: Aprovado (`drizzle-kit check`)
-  - Next.js Production Build: Aprovado com sucesso (`next build`)
-- **Próximas Atividades Autorizadas:**
-  - Conclusão do diagnóstico e runbook operacional da produção (`docs/p03/`)
-  - Conciliação contratual Web-Engine
-  - Consolidação dos relatórios de teste, auditoria e relatório final do P03
+  - Next.js Production Build: Aprovado com sucesso (`next build` Turbopack)
+- **Estado do Repositório Git:**
+  - Commits locais: `a75d51c`, `78c5292`, `3bb2ae9`
+  - Push da branch de trabalho: Concluído (`origin/feature/spec-015-admin-cockpit-ux-ui` em `3bb2ae9`)
+  - Branch `main`: Criada e sincronizada no GitHub (`origin/main` em `3bb2ae9`)
+  - Working tree: Limpo
+- **Próximo Passo / Janela de Intervenção:**
+  - Execução pelo operador humano dos passos 1 a 4 do `docs/p03/PRODUCTION_RECOVERY_RUNBOOK.md` para restabelecimento da vitrine de produção.
+  - Abertura do ciclo `P05-B — Recuperação Comercial e Expansão Governada do Catálogo`.
