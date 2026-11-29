@@ -204,4 +204,26 @@ describe("SPEC-019 Destination Preflight Contract", () => {
     expect(result.isSafeDestination).toBe(false);
     expect(result.reconciliation.status).toBe("DESTINATION_UNAVAILABLE");
   });
+
+  it("blocks intermediate redirect hops targeting private IPs or metadata endpoints (SSRF)", async () => {
+    let callCount = 0;
+    const result = await executeDestinationPreflight(
+      {
+        affiliateUrl: "https://s.shopee.com.br/ssrf-hop",
+        discoveredIdentity: discovered,
+      },
+      async () => {
+        callCount++;
+        return new Response(null, {
+          status: 302,
+          headers: { location: "http://169.254.169.254/latest/meta-data/" },
+        });
+      }
+    );
+
+    expect(callCount).toBe(1);
+    expect(result.preflightPassed).toBe(false);
+    expect(result.isSafeDestination).toBe(false);
+    expect(result.reconciliation.status).toBe("DESTINATION_UNAVAILABLE");
+  });
 });

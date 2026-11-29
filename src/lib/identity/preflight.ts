@@ -113,21 +113,75 @@ export async function executeDestinationPreflight(
     };
   }
 
-  // 2. HTTP Resolution with Timeout and Redirect Validation
+  // 2. HTTP Resolution with Per-Hop Redirect Validation (SSRF / Open Redirect Immunity)
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    const res = await fetchFn(request.affiliateUrl, {
-      method: "GET",
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "GarimoraPreflight/1.0 (+https://garimora.com.br)",
-      },
-    }).finally(() => clearTimeout(timeoutId));
+    let currentUrlStr = request.affiliateUrl;
+    let res: Response | null = null;
+    let hops = 0;
+    const maxHops = 5;
 
-    const finalUrlStr = res.url || request.affiliateUrl;
+    while (hops <= maxHops) {
+      const currentUrlObj = safeAffiliateDestination(currentUrlStr);
+      if (!currentUrlObj || !isAllowedMarketplaceUrl(currentUrlObj)) {
+        clearTimeout(timeoutId);
+        const syntheticDestination: MonetizableDestinationIdentity = {
+          marketplaceId: request.discoveredIdentity.marketplaceId,
+          destinationShopId: "",
+          destinationItemId: "",
+          destinationHttpCode: 400,
+        };
+        return {
+          preflightPassed: false,
+          isSafeDestination: false,
+          linkOrigin,
+          resolvedUrl: currentUrlStr,
+          destinationShopId: null,
+          destinationItemId: null,
+          destinationCanonicalUrl: null,
+          httpStatus: 400,
+          reconciliation: evaluateIdentityReconciliation(
+            request.discoveredIdentity,
+            syntheticDestination
+          ),
+        };
+      }
+
+      res = await fetchFn(currentUrlStr, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "GarimoraPreflight/1.0 (+https://garimora.com.br)",
+        },
+      });
+
+      // If redirect status (301, 302, 303, 307, 308)
+      if ([301, 302, 303, 307, 308].includes(res.status)) {
+        hops++;
+        if (hops > maxHops) {
+          throw new Error("Too many redirects in preflight");
+        }
+        const locationHeader = res.headers.get("location");
+        if (locationHeader) {
+          currentUrlStr = new URL(locationHeader, currentUrlStr).toString();
+          continue;
+        }
+      }
+
+      // Terminal non-redirect response (200, 404, 403, or mock response)
+      break;
+    }
+
+    clearTimeout(timeoutId);
+
+    if (!res) {
+      throw new Error("No response received from preflight destination");
+    }
+
+    const finalUrlStr = res.url || currentUrlStr;
     const finalUrlObj = safeAffiliateDestination(finalUrlStr);
 
     // 3. Post-resolution safety check on final resolved URL
